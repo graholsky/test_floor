@@ -1,0 +1,4 @@
+# Local secrets / runtime configuration (never commit real credentials)
+markup/scripts/config.php
+.env
+*.env

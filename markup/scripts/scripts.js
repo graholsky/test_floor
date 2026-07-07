@@ -64,38 +64,33 @@
         }
 
         function setSalesdriveData(data) {
+            var request_data = {
+                "getResultData": 1,
+                "lName": data.last_name,
+                "fName": data.first_name,
+                "phone": data.phone,
+                "email": data.email,
+                "comment": data.message,
+            };
             $.ajax({
                 url: "/scripts/api_keys.php",
                 type: "post",
-                data: {'type': 'Salesdrive'},
-                success: function (key) {
-                    var request_data = {
-                        "getResultData": 1,
-                        "lName": data.last_name,
-                        "fName": data.first_name,
-                        "phone": data.phone,
-                        "email": data.email,
-                        "comment": data.message,
-                    }
-                    $.ajax({
-                        url: "https://test-work.salesdrive.me/handler/",
-                        type: "post",
-                        dataType: "json",
-                        headers: {'X-Api-Key': key},
-                        data: request_data,
-                        success: function (response) {
-                            if (response.success) {
-                                $('.form form').trigger('reset');
-                                if (response.data.orderId) {
-                                    request_data.order_id = response.data.orderId
-                                }
-                                setDilovodClient(request_data);
-                                alert('Done');
-                            } else {
-                                telegramError('salesdrive',data);
-                            }
+                dataType: "json",
+                data: {'type': 'salesdrive', 'request_data': request_data},
+                success: function (response) {
+                    if (response && response.success) {
+                        $('.form form').trigger('reset');
+                        if (response.data && response.data.orderId) {
+                            request_data.order_id = response.data.orderId;
                         }
-                    });
+                        setDilovodClient(request_data);
+                        alert('Done');
+                    } else {
+                        telegramError('salesdrive', data);
+                    }
+                },
+                error: function () {
+                    telegramError('salesdrive', data);
                 }
             });
         }
@@ -118,41 +113,38 @@
             $.ajax({
                 url: "/scripts/api_keys.php",
                 type: "post",
+                dataType: "json",
                 data: {
                     'type': 'dilovod',
                     'request_data': user_data,
                 },
                 success: function (res) {
-                    if(res !== 'ok'){
+                    if(!res || !res.success){
                         telegramError('dilovod',data)
                     }
+                },
+                error: function () {
+                    telegramError('dilovod', data);
                 }
             });
         }
 
         function telegramError(from, data) {
-            console.log('telegramError2');
-            const token = '8760121985:AAHC-ZujV88hJEkvD7XhNH-c3Lqn4e0Ekz0';
-            const chatId = '-1003811179001';
             var message = 'error ' + from + ' ';
 
             $.each(data, function(index, value) {
-                if(index !== 'for_bot' && index !== 'for_bot'){
+                if(index !== 'for_bot'){
                     message += value + ' ';
                 }
             });
 
             $.ajax({
-                url: `https://api.telegram.org/bot${token}/sendMessage?chat_id=${chatId}&text=${encodeURIComponent(message)}`,
-                method: 'POST',
+                url: "/scripts/api_keys.php",
+                type: "post",
                 data: {
-                    chat_id: chatId,
-                    text: message
-                },
-                success: function(res) {
-                    console.log(res);
-                },
-
+                    'type': 'telegram',
+                    'message': message
+                }
             });
         }
 
