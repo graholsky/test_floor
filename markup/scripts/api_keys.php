@@ -81,14 +81,37 @@ elseif (isset($_POST['type']) && $_POST['type'] == 'dilovod'){
     curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
 
     $response = curl_exec($curl);
+
+    if ($response === false) {
+        $curlError = curl_error($curl);
+        curl_close($curl);
+        error_log('Dilovod request failed: ' . $curlError);
+        http_response_code(502);
+        echo 'fail';
+        exit();
+    }
+
     curl_close($curl);
+
     $res = json_decode($response, true);
-    if($res['result'] && $res['result'] == 'ok'){
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        error_log('Dilovod returned invalid JSON: ' . json_last_error_msg() . ' | body: ' . $response);
+        http_response_code(502);
+        echo 'fail';
+        exit();
+    }
+
+    if (isset($res['result']) && $res['result'] == 'ok') {
         echo 'ok';
     }
-    else{
+    else {
+        error_log('Dilovod returned unexpected response: ' . $response);
         echo 'fail';
     }
+}
+else {
+    http_response_code(400);
+    echo 'fail';
 }
 
 exit();
