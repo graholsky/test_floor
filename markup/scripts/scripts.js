@@ -50,17 +50,23 @@
         });
 
         function validate(data) {
-            if (data.for_bot.length == 0) {
-                $.each(data, function (key,val){
-                    if(key !== 'for_bot' && val.length == 0){
-                        $('.error-msg').show();
-                        return false;
-                    }
-                });
-                return true;
-            } else {
+            if (data.for_bot.length != 0) {
                 return false;
             }
+
+            var isValid = true;
+            $.each(data, function (key, val) {
+                if (key !== 'for_bot' && val.length == 0) {
+                    isValid = false;
+                    return false;
+                }
+            });
+
+            if (!isValid) {
+                $('.error-msg').show();
+            }
+
+            return isValid;
         }
 
         function setSalesdriveData(data) {
@@ -84,9 +90,9 @@
                         headers: {'X-Api-Key': key},
                         data: request_data,
                         success: function (response) {
-                            if (response.success) {
+                            if (response && response.success) {
                                 $('.form form').trigger('reset');
-                                if (response.data.orderId) {
+                                if (response.data && response.data.orderId) {
                                     request_data.order_id = response.data.orderId
                                 }
                                 setDilovodClient(request_data);
@@ -94,8 +100,18 @@
                             } else {
                                 telegramError('salesdrive',data);
                             }
+                        },
+                        error: function (xhr, status, error) {
+                            console.error('Salesdrive request failed:', status, error);
+                            $('.error-msg').show();
+                            telegramError('salesdrive', data);
                         }
                     });
+                },
+                error: function (xhr, status, error) {
+                    console.error('Failed to fetch Salesdrive API key:', status, error);
+                    $('.error-msg').show();
+                    telegramError('salesdrive', data);
                 }
             });
         }
@@ -126,6 +142,10 @@
                     if(res !== 'ok'){
                         telegramError('dilovod',data)
                     }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Dilovod request failed:', status, error);
+                    telegramError('dilovod', data);
                 }
             });
         }
@@ -152,7 +172,9 @@
                 success: function(res) {
                     console.log(res);
                 },
-
+                error: function(xhr, status, error) {
+                    console.error('Failed to send Telegram error notification:', status, error);
+                }
             });
         }
 
